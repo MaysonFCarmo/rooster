@@ -1,0 +1,52 @@
+
+name: rooster
+
+services:
+
+  wordpress-db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: ${WP_DB_NAME}
+      MARIADB_USER: ${WP_DB_USER}
+      MARIADB_PASSWORD: ${WP_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD}
+    volumes:
+      - wordpress_db:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:apache
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      WORDPRESS_DB_HOST: wordpress-db:3306
+      WORDPRESS_DB_NAME: ${WP_DB_NAME}
+      WORDPRESS_DB_USER: ${WP_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD}
+    volumes:
+      - wordpress_data:/var/www/html
+    depends_on:
+      - wordpress-db
+
+  plone:
+    image: plone/plone-backend:6.2.2
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SITE: Plone
+    volumes:
+      - plone_data:/data
+
+  volto:
+    image: plone/plone-frontend:19.4.1
+    ports:
+      - "127.0.0.1:3002:3000"
+    environment:
+      RAZZLE_INTERNAL_API_PATH: http://plone:8080/Plone
+      RAZZLE_DEV_PROXY_API_PATH: http://plone:8080/Plone
+    depends_on:
+      - plone
+
+volumes:
+  wordpress_db:
+  wordpress_data:
+  plone_data:
